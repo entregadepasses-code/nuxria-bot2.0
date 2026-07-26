@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NUXRIA — Filas Ativas</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --gold: #FFD700; --gold-dim: #b39900;
+      --bg: #0d0d0d; --bg2: #161616; --bg3: #1e1e1e;
+      --text: #e0e0e0; --text-dim: #888;
+      --green: #00e676; --red: #ff1744;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+    nav {
+      background: var(--bg2); border-bottom: 2px solid var(--gold);
+      padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+      height: 60px; position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo { font-size: 1.5rem; font-weight: 900; color: var(--gold); letter-spacing: 3px; }
+    .nav-links { display: flex; gap: 20px; }
+    .nav-links a { color: var(--text-dim); text-decoration: none; font-weight: 600; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold); }
+    .status-badge { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; padding: 6px 14px; border-radius: 20px; background: var(--bg3); }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: <%= botOnline ? 'var(--green)' : 'var(--red)' %>; box-shadow: 0 0 8px <%= botOnline ? 'var(--green)' : 'var(--red)' %>; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .status-text { color: <%= botOnline ? 'var(--green)' : 'var(--red)' %>; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
+    h1.page-title { font-size: 1.8rem; font-weight: 900; color: var(--gold); margin-bottom: 8px; }
+    .subtitle { color: var(--text-dim); margin-bottom: 28px; font-size: 0.9rem; }
+
+    .queues-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .queue-card {
+      background: var(--bg2);
+      border: 1px solid #2a2a2a;
+      border-top: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 20px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .queue-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255,215,0,0.1); }
+    .queue-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .queue-tipo { font-size: 1.2rem; font-weight: 900; color: var(--gold); }
+    .queue-modo { font-size: 0.75rem; padding: 4px 10px; border-radius: 12px; background: var(--bg3); color: var(--text-dim); font-weight: 700; }
+    .queue-bar-wrap { background: var(--bg3); border-radius: 6px; height: 8px; margin-bottom: 12px; overflow: hidden; }
+    .queue-bar { height: 100%; border-radius: 6px; background: var(--gold); transition: width 0.4s; }
+    .queue-info { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-dim); margin-bottom: 10px; }
+    .queue-players { font-size: 0.85rem; color: var(--text-dim); }
+    .queue-players span { color: var(--text); }
+
+    .empty-state { text-align: center; padding: 80px 20px; color: var(--text-dim); }
+    .empty-state .icon { font-size: 4rem; margin-bottom: 16px; }
+    .empty-state h2 { font-size: 1.3rem; color: var(--text); margin-bottom: 8px; }
+
+    .refresh-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--gold); color: #000; font-weight: 800;
+      padding: 10px 20px; border-radius: 8px; text-decoration: none;
+      font-size: 0.9rem; transition: opacity 0.2s; margin-bottom: 24px;
+    }
+    .refresh-btn:hover { opacity: 0.85; }
+
+    @media (max-width: 600px) { .nav-links { display: none; } }
+    footer { text-align: center; padding: 24px; color: var(--text-dim); font-size: 0.8rem; border-top: 1px solid #1e1e1e; margin-top: 32px; }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">⚡ NUXRIA</div>
+  <div class="nav-links">
+    <a href="/">Dashboard</a>
+    <a href="/filas" class="active">Filas</a>
+  </div>
+  <div class="status-badge">
+    <div class="status-dot"></div>
+    <span class="status-text"><%= botOnline ? 'ONLINE' : 'OFFLINE' %></span>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 class="page-title">🎮 Filas Ativas</h1>
+  <p class="subtitle">Filas abertas em tempo real nos servidores</p>
+
+  <a href="/filas" class="refresh-btn">🔄 Atualizar</a>
+
+  <% if (queues.length === 0) { %>
+  <div class="empty-state">
+    <div class="icon">🎮</div>
+    <h2>Nenhuma fila ativa no momento</h2>
+    <p>Use <strong>/fila</strong> no Discord para criar uma.</p>
+  </div>
+  <% } else { %>
+  <div class="queues-grid">
+    <% queues.forEach(q => { %>
+    <div class="queue-card">
+      <div class="queue-header">
+        <div class="queue-tipo">Fila <%= q.tipo %></div>
+        <div class="queue-modo"><%= q.modo === 'mob' ? '📱 Mobile' : q.modo === 'emu' ? '💻 Emu' : '🔀 Misto' %></div>
+      </div>
+      <div class="queue-bar-wrap">
+        <div class="queue-bar" style="width: <%= Math.round((q.playersCount / q.maxPlayers) * 100) %>%"></div>
+      </div>
+      <div class="queue-info">
+        <span>Jogadores: <strong style="color:var(--gold)"><%= q.playersCount %>/<%= q.maxPlayers %></strong></span>
+        <span><%= q.createdAgo %></span>
+      </div>
+      <div class="queue-players">Na fila: <span><%= q.playerNames %></span></div>
+    </div>
+    <% }) %>
+  </div>
+  <% } %>
+</div>
+
+<footer>NUXRIA BOT &copy; <%= new Date().getFullYear() %></footer>
+</body>
+</html>

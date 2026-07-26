@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: nuxria
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node src/index.js
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.0
+      - key: TOKEN
+        sync: false
+      - key: CLIENT_ID
+        sync: false
+      - key: PORT
+        value: 3000

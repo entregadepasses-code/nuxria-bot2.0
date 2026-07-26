@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NUXRIA BOT — Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --gold: #FFD700;
+      --gold-dim: #b39900;
+      --bg: #0d0d0d;
+      --bg2: #161616;
+      --bg3: #1e1e1e;
+      --text: #e0e0e0;
+      --text-dim: #888;
+      --green: #00e676;
+      --red: #ff1744;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* NAVBAR */
+    nav {
+      background: var(--bg2);
+      border-bottom: 2px solid var(--gold);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo { font-size: 1.5rem; font-weight: 900; color: var(--gold); letter-spacing: 3px; }
+    .nav-links { display: flex; gap: 20px; }
+    .nav-links a { color: var(--text-dim); text-decoration: none; font-weight: 600; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold); }
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.85rem; font-weight: 700;
+      padding: 6px 14px; border-radius: 20px;
+      background: var(--bg3);
+    }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: <%= botOnline ? 'var(--green)' : 'var(--red)' %>;
+      box-shadow: 0 0 8px <%= botOnline ? 'var(--green)' : 'var(--red)' %>;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .status-text { color: <%= botOnline ? 'var(--green)' : 'var(--red)' %>; }
+
+    /* LAYOUT */
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
+    h1.page-title { font-size: 1.8rem; font-weight: 900; color: var(--gold); margin-bottom: 28px; }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid #2a2a2a;
+      border-top: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255,215,0,0.1); }
+    .stat-icon { font-size: 2rem; margin-bottom: 8px; }
+    .stat-value { font-size: 2.2rem; font-weight: 900; color: var(--gold); line-height: 1; }
+    .stat-label { color: var(--text-dim); font-size: 0.8rem; margin-top: 6px; text-transform: uppercase; letter-spacing: 1px; }
+
+    /* TWO COLUMN */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px; }
+    @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } .nav-links { display: none; } }
+
+    .card {
+      background: var(--bg2);
+      border: 1px solid #2a2a2a;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 1rem; font-weight: 800; color: var(--gold);
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 20px; padding-bottom: 10px;
+      border-bottom: 1px solid #2a2a2a;
+    }
+
+    /* CHART */
+    .chart-wrap { position: relative; height: 250px; display: flex; align-items: center; justify-content: center; }
+
+    /* TOP COINS TABLE */
+    table { width: 100%; border-collapse: collapse; }
+    thead th { color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; padding: 6px 10px; text-align: left; border-bottom: 1px solid #2a2a2a; }
+    tbody tr { border-bottom: 1px solid #1a1a1a; transition: background 0.15s; }
+    tbody tr:hover { background: #1e1e1e; }
+    tbody td { padding: 10px; font-size: 0.9rem; }
+    .rank { color: var(--text-dim); width: 32px; font-weight: 700; }
+    .rank-1 { color: #FFD700; }
+    .rank-2 { color: #C0C0C0; }
+    .rank-3 { color: #CD7F32; }
+    .coins-val { color: var(--gold); font-weight: 800; text-align: right; }
+
+    footer { text-align: center; padding: 24px; color: var(--text-dim); font-size: 0.8rem; border-top: 1px solid #1e1e1e; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">⚡ NUXRIA</div>
+  <div class="nav-links">
+    <a href="/" class="active">Dashboard</a>
+    <a href="/filas">Filas</a>
+  </div>
+  <div class="status-badge">
+    <div class="status-dot"></div>
+    <span class="status-text"><%= botOnline ? 'ONLINE' : 'OFFLINE' %></span>
+  </div>
+</nav>
+
+<div class="container">
+  <h1 class="page-title">Dashboard</h1>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">🖥️</div>
+      <div class="stat-value"><%= stats.grupos %></div>
+      <div class="stat-label">Servidores</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value"><%= stats.usuarios.toLocaleString() %></div>
+      <div class="stat-label">Usuários</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📅</div>
+      <div class="stat-value"><%= stats.diasOnline %></div>
+      <div class="stat-label">Dias Online</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎮</div>
+      <div class="stat-value"><%= stats.filasCriadas %></div>
+      <div class="stat-label">Filas Criadas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⚡</div>
+      <div class="stat-value"><%= stats.comandosUsados %></div>
+      <div class="stat-label">Comandos Usados</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- Chart -->
+    <div class="card">
+      <div class="card-title">📊 Filas por Modo</div>
+      <div class="chart-wrap">
+        <% if (filasModos.mob + filasModos.emu + filasModos.misto === 0) { %>
+          <p style="color:var(--text-dim); text-align:center">Nenhuma fila criada ainda.</p>
+        <% } else { %>
+          <canvas id="filasChart"></canvas>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Top Coins -->
+    <div class="card">
+      <div class="card-title">💰 Top 10 Coins</div>
+      <% if (topCoins.length === 0) { %>
+        <p style="color:var(--text-dim); text-align:center; margin-top:40px">Nenhum usuário com coins ainda.</p>
+      <% } else { %>
+        <table>
+          <thead><tr><th>#</th><th>Usuário</th><th style="text-align:right">Coins</th></tr></thead>
+          <tbody>
+            <% topCoins.forEach((u, i) => { %>
+            <tr>
+              <td class="rank rank-<%= i+1 %>"><%= i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i+1 %></td>
+              <td><%= u.username %></td>
+              <td class="coins-val"><%= u.coins.toLocaleString() %></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<footer>NUXRIA BOT &copy; <%= new Date().getFullYear() %> — Todos os direitos reservados</footer>
+
+<% if (filasModos.mob + filasModos.emu + filasModos.misto > 0) { %>
+<script>
+const ctx = document.getElementById('filasChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: ['📱 Mobile', '💻 Emulador', '🔀 Misto'],
+    datasets: [{
+      data: [<%= filasModos.mob %>, <%= filasModos.emu %>, <%= filasModos.misto %>],
+      backgroundColor: ['#FFD700', '#FFA500', '#FF6347'],
+      borderColor: '#161616',
+      borderWidth: 3,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: '#e0e0e0', padding: 16, font: { size: 13 } }
+      }
+    }
+  }
+});
+</script>
+<% } %>
+</body>
+</html>
